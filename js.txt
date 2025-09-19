@@ -1,0 +1,122 @@
+const fileInput = document.getElementById("fileInput");
+const uploadBtn = document.getElementById("uploadBtn");
+const resultsDiv = document.getElementById("results");
+const downloadBtn = document.getElementById("downloadBtn");
+
+uploadBtn.addEventListener("click", async () => {
+    const files = fileInput.files;
+    if (!files.length) {
+        alert("Please select at least one file!");
+        return;
+    }
+
+    const formData = new FormData();
+    for (let i = 0; i < files.length; i++) {
+        formData.append("files", files[i]); // Note: 'files' key
+    }
+
+    try {
+        const response = await fetch("http://localhost:3000/upload", {
+            method: "POST",
+            body: formData
+        });
+
+        if (!response.ok) throw new Error("Upload failed!");
+
+        const data = await response.json();
+
+        // Display results for each file
+        resultsDiv.innerHTML = "";
+        data.forEach(item => {
+            const card = document.createElement("div");
+            card.className = "result-card";
+            card.innerHTML = `
+        <h3>${item.fileName}</h3>
+        <p>Contradictions: ${item.contradictionsFound}</p>
+        <p>Score: ${item.score}</p>
+        <p>${item.summary}</p>
+      `;
+            resultsDiv.appendChild(card);
+        });
+
+        resultsDiv.classList.remove("hidden");
+        downloadBtn.classList.remove("hidden");
+
+    } catch (error) {
+        alert("Error: " + error.message);
+    }
+});
+app.post("/upload", (req, res) => {
+    if (!req.files || !req.files.files) {
+        return res.status(400).send({
+            error: "No files uploaded"
+        });
+    }
+
+    // Make sure req.files.files is always an array
+    const filesArray = Array.isArray(req.files.files) ? req.files.files : [req.files.files];
+
+    const results = [];
+
+    filesArray.forEach(file => {
+        const uploadPath = __dirname + "/uploads/" + file.name;
+
+        file.mv(uploadPath, (err) => {
+            if (err) return res.status(500).send(err);
+        });
+
+        // Dummy AI analysis
+        results.push({
+            fileName: file.name,
+            contradictionsFound: Math.floor(Math.random() * 5),
+            score: Math.floor(Math.random() * 100) + "%",
+            summary: "This is a sample analysis. Replace with AI logic."
+        });
+    });
+
+    res.json(results);
+});
+
+
+
+const express = require("express");
+const fileUpload = require("express-fileupload");
+const cors = require("cors");
+const fs = require("fs");
+
+const app = express();
+const PORT = 3000;
+
+app.use(cors());
+app.use(fileUpload());
+app.use(express.json());
+
+app.post("/upload", (req, res) => {
+    if (!req.files || !req.files.file) {
+        return res.status(400).send({
+            error: "No file uploaded"
+        });
+    }
+
+    const file = req.files.file;
+    const uploadPath = __dirname + "/uploads/" + file.name;
+
+    // Save file
+    file.mv(uploadPath, (err) => {
+        if (err) return res.status(500).send(err);
+
+        // Dummy AI analysis
+        const analysis = {
+            fileName: file.name,
+            contradictionsFound: Math.floor(Math.random() * 5),
+            score: Math.floor(Math.random() * 100) + "%",
+            summary: "This is a sample analysis. Replace with AI logic."
+        };
+
+        res.json(analysis);
+    });
+});
+
+app.listen(PORT, () => {
+    console.log(`Backend running at http://localhost:${PORT}`);
+});
